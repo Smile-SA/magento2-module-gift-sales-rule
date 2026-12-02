@@ -15,9 +15,24 @@
     <config name="php_version" value="80100"/>
 
     <rule ref="SmileLab">
+        <!-- The license headers and the author tags are kept as they are (OSL license, copyright, history) -->
+        <exclude name="Magento2.Commenting.ClassAndInterfacePHPDocFormatting.ForbiddenTags"/>
+        <exclude name="Magento2.Commenting.ClassAndInterfacePHPDocFormatting.InvalidDescription"/>
+        <exclude name="SlevomatCodingStandard.Commenting.DocCommentSpacing.IncorrectLinesCountBetweenDescriptionAndAnnotations"/>
+        <exclude name="SlevomatCodingStandard.Commenting.DocCommentSpacing.IncorrectLinesCountBetweenDifferentAnnotationsTypes"/>
         <!-- Ignored rules due to legacy code -->
         <exclude name="Magento2.Exceptions.DirectThrow.FoundDirectThrow"/>
         <exclude name="Magento2.Legacy.InstallUpgrade.ObsoleteInstallDataScript"/>
+    </rule>
+
+    <!-- Allow @package, used by the license headers -->
+    <rule ref="SlevomatCodingStandard.Commenting.ForbiddenAnnotations">
+        <properties>
+            <property name="forbiddenAnnotations" type="array">
+                <element value="@class"/>
+                <element value="@subpackage"/>
+            </property>
+        </properties>
     </rule>
 
     <file>.</file>
