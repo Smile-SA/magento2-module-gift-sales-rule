@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * DISCLAIMER
+ *
+ * Do not edit or add to this file if you wish to upgrade this module to newer
+ * versions in the future.
+ *
+ * @category  Smile
+ * @package   Smile\GiftSalesRule
+ * @author    Pierre Le Maguer <pilem@smile.fr>
+ * @copyright 2020 Smile
+ * @license   Open Software License ("OSL") v. 3.0
+ */
+
 declare(strict_types=1);
 
 namespace Smile\GiftSalesRule\Observer;
@@ -10,6 +23,12 @@ use Magento\Framework\Event\ObserverInterface;
 use Magento\SalesRule\Model\Rule;
 use Smile\GiftSalesRule\Helper\GiftRule as GiftRuleHelper;
 
+/**
+ * Class ValidateGiftRuleActions
+ *
+ * @author    Pierre Le Maguer <pilem@smile.fr>
+ * @copyright 2020 Smile
+ */
 class ValidateGiftRuleActions implements ObserverInterface
 {
     /**
