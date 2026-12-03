@@ -95,7 +95,9 @@ class RuleRepositoryPlugin
         $extensionAttributes = $rule->getExtensionAttributes();
         // @phpstan-ignore method.notFound (gift_rule is declared in etc/extension_attributes.xml, generated code)
         $giftRule = $extensionAttributes->getGiftRule();
-        $this->giftRuleRepository->save($giftRule);
+        if ($giftRule instanceof GiftRuleInterface) {
+            $this->giftRuleRepository->save($giftRule);
+        }
 
         return $rule;
     }
