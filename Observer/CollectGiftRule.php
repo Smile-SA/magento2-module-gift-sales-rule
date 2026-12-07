@@ -142,8 +142,8 @@ class CollectGiftRule implements ObserverInterface
                             );
                             $saveQuote = true;
                         } catch (Exception) {
-                            $this->checkoutSession->getRedirectUrl(true);
-                            $this->checkoutSession->getUseNotice(true);
+                            $this->checkoutSession->unsRedirectUrl();
+                            $this->checkoutSession->unsUseNotice();
                         }
                     }
 
