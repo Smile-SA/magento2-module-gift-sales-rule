@@ -8,6 +8,7 @@ use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Event;
 use Magento\Framework\Event\Observer;
+use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Session\SessionManager;
 use Magento\Framework\Session\Storage;
 use Magento\Quote\Api\CartRepositoryInterface;
@@ -37,6 +38,8 @@ class CollectGiftRuleTest extends TestCase
     private Storage $sessionStorage;
     private Quote|MockObject $quote;
     private CollectGiftRule $observer;
+    private GiftRuleServiceInterface|MockObject $giftRuleService;
+    private bool $automaticAdd = false;
 
     /**
      * @inheritdoc
@@ -54,7 +57,8 @@ class CollectGiftRuleTest extends TestCase
             GiftRuleCacheHelper::DATA_PRICE_RANGE => null,
         ]);
         $configHelper = $this->createStub(GiftRuleConfigHelper::class);
-        $configHelper->method('isAutomaticAddEnabled')->willReturn(false);
+        $configHelper->method('isAutomaticAddEnabled')->willReturnCallback(fn () => $this->automaticAdd);
+        $this->giftRuleService = $this->createMock(GiftRuleServiceInterface::class);
 
         $this->quote = $this->getMockBuilder(Quote::class)
             ->disableOriginalConstructor()
@@ -63,7 +67,7 @@ class CollectGiftRuleTest extends TestCase
 
         $this->observer = new CollectGiftRule(
             $checkoutSession,
-            $this->createStub(GiftRuleServiceInterface::class),
+            $this->giftRuleService,
             $cacheHelper,
             $configHelper,
             (new ReflectionClass(GiftRuleHelper::class))->newInstanceWithoutConstructor(),
@@ -181,6 +185,47 @@ class CollectGiftRuleTest extends TestCase
         $this->quote->expects($this->once())->method('deleteItem')->with($this->identicalTo($item));
 
         $this->observer->execute(new Observer(['event' => new Event(['quote' => $this->quote])]));
+    }
+
+    /**
+     * The single gift of a rule is added automatically to a quote that has none.
+     */
+    public function testSingleGiftIsAddedAutomatically(): void
+    {
+        $this->automaticAdd = true;
+
+        $this->giftRuleService->expects($this->once())
+            ->method('addGiftProducts')
+            ->with(
+                $this->quote,
+                [['id' => 42, 'qty' => self::MAXIMUM_NUMBER_PRODUCT]],
+                (string) self::RULE_ID,
+                self::RULE_ID
+            );
+
+        $this->collect([]);
+    }
+
+    /**
+     * A gift that cannot be added (e.g. out of stock) does not abort the cart update, and the redirect to the
+     * gift's product page that Cart::addProduct() leaves in the session is dropped.
+     */
+    public function testUnavailableAutomaticGiftIsSkipped(): void
+    {
+        $this->automaticAdd = true;
+
+        $this->giftRuleService->expects($this->once())
+            ->method('addGiftProducts')
+            ->willReturnCallback(function (): void {
+                $this->sessionStorage->setData('redirect_url', 'https://example.com/gift.html');
+                $this->sessionStorage->setData('use_notice', true);
+                throw new LocalizedException(__('Product that you are trying to add is not available.'));
+            });
+
+        $this->collect([]);
+
+        $this->assertNull($this->sessionStorage->getData('redirect_url'));
+        $this->assertNull($this->sessionStorage->getData('use_notice'));
     }
 
     /**
