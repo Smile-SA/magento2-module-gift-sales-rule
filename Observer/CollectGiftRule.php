@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Smile\GiftSalesRule\Observer;
 
+use Exception;
 use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Event\Observer;
@@ -132,18 +133,26 @@ class CollectGiftRule implements ObserverInterface
                         && $numberOfferedProduct > 0
                         && count($giftRuleData[GiftRuleCacheHelper::DATA_PRODUCT_ITEMS]) == 1
                     ) {
-                        $this->giftRuleService->addGiftProducts(
-                            $quote,
-                            [
+                        // A gift that cannot be added (out of stock, disabled...) is skipped: the error
+                        // would abort adding the product that triggered the rule, and the redirect URL
+                        // left by Cart::addProduct() would send the customer to the gift's product page.
+                        try {
+                            $this->giftRuleService->addGiftProducts(
+                                $quote,
                                 [
-                                    'id' => key($giftRuleData[GiftRuleCacheHelper::DATA_PRODUCT_ITEMS]),
-                                    'qty' => $numberOfferedProduct,
+                                    [
+                                        'id' => key($giftRuleData[GiftRuleCacheHelper::DATA_PRODUCT_ITEMS]),
+                                        'qty' => $numberOfferedProduct,
+                                    ],
                                 ],
-                            ],
-                            (string) $giftRuleCode,
-                            (int) $giftRuleId
-                        );
-                        $saveQuote = true;
+                                (string) $giftRuleCode,
+                                (int) $giftRuleId
+                            );
+                            $saveQuote = true;
+                        } catch (Exception) {
+                            $this->checkoutSession->unsRedirectUrl();
+                            $this->checkoutSession->unsUseNotice();
+                        }
                     }
 
                     if ($giftItemQty > $numberOfferedProduct) {
